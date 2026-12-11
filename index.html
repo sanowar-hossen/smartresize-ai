@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>SmartResize AI</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --border: #334155;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 40px;
+      max-width: 580px;
+      margin-inline: auto;
+    }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    h1 { font-size: 1.3rem; margin: 0; }
+    .badge {
+      font-size: 0.72rem;
+      background: rgba(14, 165, 233, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    button, .chip {
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover, .chip.active, button.primary {
+      background: var(--accent);
+      color: #06131e;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .dim-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: end;
+      margin-top: 8px;
+    }
+    .lock-btn {
+      height: 39px;
+      padding: 0 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+    .lock-btn.locked {
+      border-color: var(--accent);
+      color: #38bdf8;
+      background: rgba(14, 165, 233, 0.14);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .toggles { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 0.84rem; }
+    .toggles label { display: flex; align-items: center; gap: 6px; color: var(--text); margin: 0; cursor: pointer; }
+    .toggles input[type="checkbox"] { width: auto; }
+    .primary { width: 100%; padding: 12px; font-size: 1rem; margin-top: 14px; }
+    .meta { font-size: 0.84rem; color: var(--muted); margin-top: 8px; }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .zip-btn {
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      font-weight: 700;
+      padding: 9px 13px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 0.86rem;
+      display: inline-block;
+    }
+    .result-list { display: flex; flex-direction: column; gap: 10px; }
+    .result-item {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .result-item img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #020617;
+    }
+    .item-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+    .item-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+    .dl-single {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SmartResize AI</h1>
+    <span class="badge">Single + Batch • Offline</span>
+  </header>
+
+  <div class="card">
+    <label>এক বা একাধিক ছবি সিলেক্ট করুন (Batch সমর্থিত)</label>
+    <input type="file" id="fileInput" accept="image/*" multiple />
+    <div id="origInfo" class="meta">কোনো ছবি নির্বাচন করা হয়নি</div>
+  </div>
+
+  <div class="card">
+    <label>দ্রুত প্রিসেট</label>
+    <div class="presets">
+      <span class="chip" data-w="300" data-h="300" data-kb="100">পাসপোর্ট 300×300 (≤100KB)</span>
+      <span class="chip" data-w="300" data-h="80" data-kb="50">সিগনেচার 300×80 (≤50KB)</span>
+      <span class="chip" data-w="1080" data-h="1350" data-kb="400">সোশ্যাল 1080×1350 (≤400KB)</span>
+      <span class="chip" data-w="1240" data-h="1754" data-kb="250">ডকুমেন্ট A4 (≤250KB)</span>
+    </div>
+
+    <div class="dim-grid">
+      <div>
+        <label for="widthInput">প্রস্থ (Width px)</label>
+        <input type="number" id="widthInput" value="300" min="1" />
+      </div>
+      <button type="button" id="lockRatioBtn" class="lock-btn locked" title="Aspect Ratio Lock">🔗</button>
+      <div>
+        <label for="heightInput">উচ্চতা (Height px)</label>
+        <input type="number" id="heightInput" value="300" min="1" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="kbInput">টার্গেট সাইজ (Max KB)</label>
+        <input type="number" id="kbInput" value="100" min="0" placeholder="0 = আনলিমিটেড" />
+      </div>
+      <div>
+        <label for="formatSelect">ফরম্যাট</label>
+        <select id="formatSelect">
+          <option value="image/jpeg">JPEG (.jpg)</option>
+          <option value="image/webp">WebP (.webp)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="smartCropChk" checked /> স্মার্ট ক্রপ (Smart Crop)</label>
+      <label><input type="checkbox" id="sharpenChk" checked /> শার্পনেস (Detail Sharpen)</label>
+    </div>
+
+    <button id="resizeBtn" class="primary">Smart Resize শুরু করুন</button>
+    <div id="progressWrap" class="progress-wrap">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+  </div>
+
+  <div id="resultCard" class="card" style="display:none;">
+    <div class="result-header">
+      <div>
+        <strong id="resultSummary">রেজাল্ট</strong>
+        <div id="totalSavedMeta" class="meta" style="margin-top:2px;"></div>
+      </div>
+      <a id="downloadZipBtn" class="zip-btn" style="display:none;" download="smartresize-batch.zip">সব ছবি ZIP ডাউনলোড</a>
+    </div>
+    <div id="resultList" class="result-list"></div>
+  </div>
+
+  <script type="module">
+    import { smartResizeImage, loadImageWithOrientation } from "./resizer.js";
+    import { createZipBlob } from "./zip.js";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const fileInput = document.getElementById("fileInput");
+    const origInfo = document.getElementById("origInfo");
+    const widthInput = document.getElementById("widthInput");
+    const heightInput = document.getElementById("heightInput");
+    const lockRatioBtn = document.getElementById("lockRatioBtn");
+    const kbInput = document.getElementById("kbInput");
+    const formatSelect = document.getElementById("formatSelect");
+    const smartCropChk = document.getElementById("smartCropChk");
+    const sharpenChk = document.getElementById("sharpenChk");
+    const resizeBtn = document.getElementById("resizeBtn");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressBar = document.getElementById("progressBar");
+    const resultCard = document.getElementById("resultCard");
+    const resultSummary = document.getElementById("resultSummary");
+    const totalSavedMeta = document.getElementById("totalSavedMeta");
+    const downloadZipBtn = document.getElementById("downloadZipBtn");
+    const resultList = document.getElementById("resultList");
+
+    let selectedFiles = [];
+    let aspectLocked = true;
+    let baseRatio = 1; // width / height
+    let activeUrls = [];
+
+    function clearUrls() {
+      activeUrls.forEach((u) => URL.revokeObjectURL(u));
+      activeUrls = [];
+    }
+
+    lockRatioBtn.addEventListener("click", () => {
+      aspectLocked = !aspectLocked;
+      lockRatioBtn.classList.toggle("locked", aspectLocked);
+      lockRatioBtn.textContent = aspectLocked ? "🔗" : "🔓";
+      const w = Number(widthInput.value);
+      const h = Number(heightInput.value);
+      if (aspectLocked && w > 0 && h > 0) {
+        baseRatio = w / h;
+      }
+    });
+
+    widthInput.addEventListener("input", () => {
+      const w = Number(widthInput.value);
+      if (aspectLocked && w > 0 && baseRatio > 0) {
+        heightInput.value = Math.max(1, Math.round(w / baseRatio));
+      }
+    });
+
+    heightInput.addEventListener("input", () => {
+      const h = Number(heightInput.value);
+      if (aspectLocked && h > 0 && baseRatio > 0) {
+        widthInput.value = Math.max(1, Math.round(h * baseRatio));
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        const w = Number(chip.dataset.w);
+        const h = Number(chip.dataset.h);
+        widthInput.value = w;
+        heightInput.value = h;
+        kbInput.value = chip.dataset.kb;
+        baseRatio = w / h;
+      });
+    });
+
+    fileInput.addEventListener("change", async (e) => {
+      selectedFiles = Array.from(e.target.files || []);
+      if (!selectedFiles.length) return;
+
+      const totalKb = (selectedFiles.reduce((s, f) => s + f.size, 0) / 1024).toFixed(1);
+      if (selectedFiles.length === 1) {
+        const img = await loadImageWithOrientation(selectedFiles[0]);
+        origInfo.textContent = `১টি ছবি নির্বাচিত: ${img.width} × ${img.height} px | ${totalKb} KB`;
+        baseRatio = img.width / img.height;
+        if (aspectLocked) {
+          const w = Number(widthInput.value) || img.width;
+          heightInput.value = Math.max(1, Math.round(w / baseRatio));
+        }
+        if (img.close) img.close();
+      } else {
+        origInfo.textContent = `মোট ${selectedFiles.length}টি ছবি নির্বাচিত (মোট সাইজ: ${totalKb} KB)`;
+      }
+    });
+
+    resizeBtn.addEventListener("click", async () => {
+      if (!selectedFiles.length) {
+        alert("আগে এক বা একাধিক ছবি সিলেক্ট করুন।");
+        return;
+      }
+
+      clearUrls();
+      resultList.innerHTML = "";
+      downloadZipBtn.style.display = "none";
+      progressWrap.style.display = "block";
+      progressBar.style.width = "0%";
+      resizeBtn.disabled = true;
+
+      const width = Number(widthInput.value) || 0;
+      const height = Number(heightInput.value) || 0;
+      const targetMaxKb = Number(kbInput.value) || 0;
+      const mimeType = formatSelect.value;
+      const ext = mimeType === "image/webp" ? "webp" : "jpg";
+      const smartCrop = smartCropChk.checked;
+      const sharpen = sharpenChk.checked;
+
+      const zipEntries = [];
+      let totalOrigKb = 0;
+      let totalOutKb = 0;
+
+      try {
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const file = selectedFiles[i];
+          resizeBtn.textContent = `প্রসেস হচ্ছে (${i + 1}/${selectedFiles.length})...`;
+          progressBar.style.width = `${Math.round(((i + 0.5) / selectedFiles.length) * 100)}%`;
+
+          const res = await smartResizeImage(file, {
+            width,
+            height,
+            targetMaxKb,
+            mimeType,
+            smartCrop,
+            sharpen
+          });
+
+          totalOrigKb += res.origSizeKb;
+          totalOutKb += res.sizeKb;
+
+          const baseName = file.name.replace(/\.[^/.]+$/, "");
+          const outName = `${baseName}-${res.width}x${res.height}.${ext}`;
+          zipEntries.push({ name: outName, blob: res.blob });
+
+          const url = URL.createObjectURL(res.blob);
+          activeUrls.push(url);
+
+          const item = document.createElement("div");
+          item.className = "result-item";
+          item.innerHTML = `
+            <img src="${url}" alt="preview" />
+            <div>
+              <div class="item-title" title="${outName}">${outName}</div>
+              <div class="item-sub">${res.width}×${res.height} px • ${res.origSizeKb} KB → <strong>${res.sizeKb} KB</strong></div>
+            </div>
+            <a class="dl-single" href="${url}" download="${outName}">সেভ</a>
+          `;
+          resultList.appendChild(item);
+
+          progressBar.style.width = `${Math.round(((i + 1) / selectedFiles.length) * 100)}%`;
+        }
+
+        resultSummary.textContent = `সম্পন্ন (${selectedFiles.length}টি ছবি)`;
+        const savedPct = totalOrigKb > 0 ? Math.max(0, Math.round((1 - totalOutKb / totalOrigKb) * 100)) : 0;
+        totalSavedMeta.textContent = `মোট: ${totalOrigKb.toFixed(1)} KB → ${totalOutKb.toFixed(1)} KB (${savedPct}% কমেছে)`;
+
+        if (zipEntries.length > 1) {
+          const zipBlob = await createZipBlob(zipEntries);
+          const zipUrl = URL.createObjectURL(zipBlob);
+          activeUrls.push(zipUrl);
+          downloadZipBtn.href = zipUrl;
+          downloadZipBtn.style.display = "inline-block";
+        }
+
+        resultCard.style.display = "block";
+      } catch (err) {
+        alert("রিসাইজ করতে সমস্যা হয়েছে: " + err.message);
+      } finally {
+        resizeBtn.disabled = false;
+        resizeBtn.textContent = "Smart Resize শুরু করুন";
+      }
+    });
+  </script>
+</body>
+</html>
