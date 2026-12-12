@@ -1,0 +1,19 @@
+{
+  "name": "SmartResize AI - Photo Resizer",
+  "short_name": "SmartResize AI",
+  "description": "Resize single or batch photos by exact pixel dimensions, aspect ratio lock, and target file size in KB right on your phone.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
